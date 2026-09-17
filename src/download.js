@@ -15,7 +15,7 @@ const JAR_FILENAME = "basamake.jar";
  *
  * Priority:
  * 1. basamake.jarPath config (user override) – returned as-is
- * 2. Cached jar matching basamake.serverVersion (default "latest")
+ * 2. Cached jar matching basamake.serverVersion (default "latest-stable")
  * 3. Download from GitHub releases, cache, return path
  *
  * Throws if download is needed and fails.
@@ -30,18 +30,18 @@ async function resolveJarPath(context) {
   }
 
   // Priority 2 & 3: versioned download flow
-  const version = await resolveVersion(cfg);
-  const cachedPath = getCachedJarPath(context, version);
+  const { tag, refresh } = await resolveVersion(cfg);
+  const cachedPath = getCachedJarPath(context, tag);
 
-  if (cachedPath) {
+  if (cachedPath && !refresh) {
     return cachedPath;
   }
 
   // Download and cache
-  await downloadJar(context, version);
+  await downloadJar(context, tag);
 
   // Verify it exists now
-  const finalPath = getCachedJarPath(context, version);
+  const finalPath = getCachedJarPath(context, tag);
   if (!finalPath) {
     throw new Error(
       "Basamake: jar was downloaded but could not be found in cache"
@@ -51,18 +51,28 @@ async function resolveJarPath(context) {
 }
 
 /**
- * Reads serverVersion setting.
- * If "latest", fetches the latest release tag from GitHub API.
- * Otherwise returns the configured string as-is.
+ * Resolves the configured server version to a Git tag and whether it should
+ * bypass the cache. Snapshot releases reuse the mutable latest-snapshot tag,
+ * so they are downloaded on every server start.
  */
 async function resolveVersion(cfg) {
-  const configured = cfg.get("serverVersion", "latest");
+  const configured = cfg.get("serverVersion", "latest-stable");
 
-  if (configured !== "latest") {
-    return configured;
+  if (configured === "latest-snapshot") {
+    return { tag: "latest-snapshot", refresh: true };
   }
 
-  // Resolve "latest" via GitHub Releases API
+  if (configured !== "latest-stable") {
+    if (!/^v\d+\.\d+\.\d+$/.test(configured)) {
+      throw new Error(
+        "Basamake: basamake.serverVersion must be 'latest-stable', " +
+        "'latest-snapshot', or an exact version such as 'v0.0.1'"
+      );
+    }
+    return { tag: configured, refresh: false };
+  }
+
+  // Resolve latest stable release via GitHub Releases API.
   const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/releases/latest`;
 
   const data = await httpsGet(apiUrl, {
@@ -84,7 +94,13 @@ async function resolveVersion(cfg) {
     );
   }
 
-  return tag;
+  if (!/^v\d+\.\d+\.\d+$/.test(tag)) {
+    throw new Error(
+      `Basamake: latest stable release tag must be vX.Y.Z, got ${tag}`
+    );
+  }
+
+  return { tag, refresh: false };
 }
 
 /**
@@ -126,8 +142,18 @@ async function downloadJar(context, version) {
     }
   );
 
-  // Atomic rename
-  fs.renameSync(tmpPath, finalPath);
+  // A snapshot refresh replaces an existing cache entry. POSIX rename replaces
+  // it atomically, whereas Windows rejects that rename, so fall back to an
+  // overwrite after the complete temporary file is available.
+  try {
+    fs.renameSync(tmpPath, finalPath);
+  } catch (error) {
+    if (error.code !== "EEXIST" && error.code !== "EPERM") {
+      throw error;
+    }
+    fs.copyFileSync(tmpPath, finalPath);
+    fs.unlinkSync(tmpPath);
+  }
 
   // Store in globalState so we can quick-check later
   await context.globalState.update("cachedVersion", version);

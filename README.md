@@ -11,6 +11,16 @@ You can also use [latest snapshot release](https://github.com/sake92/basamake-vs
 
 Basamake needs **Java 17+** on your machine.
 
+## Server version
+
+`basamake.serverVersion` controls which server JAR the extension runs:
+
+- `latest-stable` (the default) resolves and caches the newest stable `vX.Y.Z` release.
+- `latest-snapshot` downloads the mutable `latest-snapshot` build on each server start.
+- An exact tag such as `v0.0.1` is downloaded once and then cached.
+
+Set `basamake.jarPath` to use a local JAR instead; it overrides this setting.
+
 Java is located in this order:
 
 1. `basamake.javaHome` setting (e.g. `/Users/you/.sdkman/candidates/java/current`)

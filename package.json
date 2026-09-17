@@ -44,8 +44,8 @@
         },
         "basamake.serverVersion": {
           "type": "string",
-          "default": "latest",
-          "description": "Basamake version to download from GitHub releases. Use 'latest' to auto-resolve, or pin to a tag like 'v0.1.0'. Ignored when basamake.jarPath is set."
+          "default": "latest-stable",
+          "description": "Basamake version to download. Use 'latest-stable' for the newest vX.Y.Z release, 'latest-snapshot' for the mutable snapshot build, or pin an exact tag such as 'v0.1.0'. Ignored when basamake.jarPath is set."
         },
         "basamake.jvmArgs": {
           "type": "array",
