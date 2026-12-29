@@ -47,4 +47,5 @@ jobs:
           files: '*.vsix'
           tag_name: main
           prerelease: true
-          generate_release_notes: true
+          # Fixed body replaces the old one; generated notes would be appended on every push.
+          body: Latest development build from `main`, at commit ${{ github.sha }}.
