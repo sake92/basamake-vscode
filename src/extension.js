@@ -6,6 +6,7 @@ const vscode = require("vscode");
 const lc = require("vscode-languageclient/node");
 const { resolveJarPath } = require("./download");
 const { resolveJava } = require("./java");
+const { runMain } = require("./run");
 
 /** @type {lc.LanguageClient | undefined} */
 let client;
@@ -139,6 +140,8 @@ async function activate(context) {
   };
 
   const clientOptions = {
+    // makes the server send "▶ Run" code lenses, handled by basamake.run below
+    initializationOptions: { runCommands: true },
     documentSelector: [
       { scheme: "file", language: "scala" },
       { scheme: "file", language: "java" },
@@ -153,6 +156,12 @@ async function activate(context) {
     "Basamake",
     serverOptions,
     clientOptions
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand("basamake.run", (lens) =>
+      runMain(vscode, client, context.globalStorageUri.fsPath, lens)
+    )
   );
 
   try {
