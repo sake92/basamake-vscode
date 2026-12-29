@@ -41,11 +41,16 @@ jobs:
           files: '*.vsix'
           generate_release_notes: true
 
+      # GitHub dates a release by its tag's commit, so a stale tag sinks it down the list.
+      - name: Move nightly tag to this commit
+        if: github.ref == 'refs/heads/main'
+        run: git push --force origin "$GITHUB_SHA:refs/tags/nightly"
+
       - uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
           files: '*.vsix'
-          tag_name: main
+          tag_name: nightly
           prerelease: true
           # Fixed body replaces the old one; generated notes would be appended on every push.
           body: Latest development build from `main`, at commit ${{ github.sha }}.
