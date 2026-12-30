@@ -7,6 +7,7 @@ const lc = require("vscode-languageclient/node");
 const { resolveJarPath } = require("./download");
 const { resolveJava } = require("./java");
 const { runMain } = require("./run");
+const { showImplementations } = require("./implementations");
 
 /** @type {lc.LanguageClient | undefined} */
 let client;
@@ -140,8 +141,9 @@ async function activate(context) {
   };
 
   const clientOptions = {
-    // makes the server send "▶ Run" code lenses, handled by basamake.run below
-    initializationOptions: { runCommands: true },
+    // makes the server send "▶ Run" and "N implementations" code lenses,
+    // handled by basamake.run and basamake.showImplementations below
+    initializationOptions: { runCommands: true, implementationLenses: true },
     documentSelector: [
       { scheme: "file", language: "scala" },
       { scheme: "file", language: "java" },
@@ -161,6 +163,9 @@ async function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand("basamake.run", (lens) =>
       runMain(vscode, client, context.globalStorageUri.fsPath, lens)
+    ),
+    vscode.commands.registerCommand("basamake.showImplementations", (lens) =>
+      showImplementations(vscode, lens)
     )
   );
 
