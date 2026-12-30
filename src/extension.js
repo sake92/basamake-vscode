@@ -8,6 +8,7 @@ const { resolveJarPath } = require("./download");
 const { resolveJava } = require("./java");
 const { runMain } = require("./run");
 const { showImplementations } = require("./implementations");
+const { showParent } = require("./parent");
 
 /** @type {lc.LanguageClient | undefined} */
 let client;
@@ -141,9 +142,9 @@ async function activate(context) {
   };
 
   const clientOptions = {
-    // makes the server send "▶ Run" and "N implementations" code lenses,
-    // handled by basamake.run and basamake.showImplementations below
-    initializationOptions: { runCommands: true, implementationLenses: true },
+    // makes the server send "▶ Run", "N implementations" and "↑ parent" code lenses,
+    // handled by basamake.run, basamake.showImplementations and basamake.showParent below
+    initializationOptions: { runCommands: true, implementationLenses: true, parentLenses: true },
     documentSelector: [
       { scheme: "file", language: "scala" },
       { scheme: "file", language: "java" },
@@ -166,6 +167,9 @@ async function activate(context) {
     ),
     vscode.commands.registerCommand("basamake.showImplementations", (lens) =>
       showImplementations(vscode, lens)
+    ),
+    vscode.commands.registerCommand("basamake.showParent", (lens) =>
+      showParent(vscode, client, lens)
     )
   );
 
