@@ -86,9 +86,13 @@
         },
         "basamake.jvmArgs": {
           "type": "array",
-          "default": [],
+          "default": [
+            "-Xmx2g",
+            "-XX:G1PeriodicGCInterval=60000",
+            "-XX:+G1PeriodicGCInvokesConcurrent"
+          ],
           "items": { "type": "string" },
-          "description": "Extra JVM args for the server."
+          "description": "JVM args for the server. By default it uses at most 2 GB of heap (raise -Xmx for huge projects) and gives unused memory back when idle. Your value replaces all the defaults. Run 'Basamake: Restart Server' to apply it."
         }
       }
     }

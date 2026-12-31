@@ -61,6 +61,11 @@ On macOS, launching VS Code from the Dock/Finder does not load `~/.zshrc`, so
 sdkman's `java` is not on `PATH` — either launch from a terminal (`code .`) or
 set `basamake.javaHome`.
 
+## Memory
+
+The server uses at most 2 GB of heap and gives unused memory back when idle. If a huge project
+needs more, change `-Xmx2g` in the `basamake.jvmArgs` setting, then run **Basamake: Restart Server**.
+
 ## JVM args mirror file
 
 On server start, the extension writes the JVM args into

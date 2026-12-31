@@ -143,11 +143,7 @@ async function startServer(context, outputChannel, fileEvents) {
     return; // do not start server
   }
 
-  const jvmArgs = config.get("jvmArgs", [
-    "-Xmx1g",
-    "-XX:G1PeriodicGCInterval=60000",
-    "-XX:+G1PeriodicGCInvokesConcurrent",
-  ]);
+  const jvmArgs = config.get("jvmArgs"); // the defaults are in package.json
 
   // lmdbjava (used for the dep/JDK symbol index cache) needs these on JDK 17+.
   const requiredJvmArgs = [
