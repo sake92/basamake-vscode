@@ -1,15 +1,27 @@
-# basamake-vscode
+# Basamake for VS Code
 
-Basamake Scala LSP extension for VS Code.
+VS Code extension for [Basamake](https://github.com/sake92/basamake), a minimalistic Scala
+language server.
 
-Download latest VSIX release from [releases page](https://github.com/sake92/basamake-vscode/releases)
-and install it in VSCode (extensions -> ... -> Install from VSIX).
+- **Navigate** Scala and Java: definitions, references, implementations, overridden members, outline, symbol search
+- **Write** Scala: hover, completion, formatting with scalafmt
+- **Run** apps and tests with ▶ Run and ▶ Test, and see compile errors from your build tool
 
-You can also use [latest snapshot release](https://github.com/sake92/basamake-vscode/releases/tag/nightly) if you feel brave.
+See the [documentation](https://sake92.github.io/basamake) for
+[all features](https://sake92.github.io/basamake/index.html#features) and a
+[getting started tutorial](https://sake92.github.io/basamake/tutorials/getting-started.html).
 
-## Requirements
+## Install
 
-Basamake needs **Java 21+** on your machine.
+1. Install **Java 21 or newer**.
+2. Download the VSIX from the [latest release](https://github.com/sake92/basamake-vscode/releases/latest).
+3. In VS Code, choose **Extensions → ... → Install from VSIX**.
+
+The extension downloads the Basamake server itself. If Metals is installed too, VS Code may ask
+which one to use for Scala files.
+
+If you feel brave, use the [nightly release](https://github.com/sake92/basamake-vscode/releases/tag/nightly)
+together with `"basamake.serverVersion": "latest-snapshot"`.
 
 ## Server version
 
@@ -20,6 +32,8 @@ Basamake needs **Java 21+** on your machine.
 - An exact tag such as `v0.0.1` is downloaded once and then cached.
 
 Set `basamake.jarPath` to use a local JAR instead; it overrides this setting.
+
+## Finding Java
 
 Java is located in this order:
 
