@@ -29,6 +29,14 @@
           "mainClass": { "type": "string", "description": "Main class to run" },
           "target": { "type": "string", "description": "Build target that contains the main class" }
         }
+      },
+      {
+        "type": "basamake-test",
+        "required": ["suite", "target"],
+        "properties": {
+          "suite": { "type": "string", "description": "Test suite to run" },
+          "target": { "type": "string", "description": "Build target that contains the test suite" }
+        }
       }
     ],
     "languages": [

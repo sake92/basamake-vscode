@@ -6,7 +6,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const os = require("node:os");
 const { execFileSync } = require("node:child_process");
-const { runMain, writeArgFile } = require("../src/run");
+const { runMain, runTest, writeArgFile } = require("../src/run");
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "basamake-run-"));
 test.after(() => fs.rmSync(dir, { recursive: true }));
@@ -57,7 +57,7 @@ const lens = (...names) => ({
 
 test("a real java reads the classpath from the argfile, special characters included", () => {
   const classpath = [path.join(dir, "a b"), path.join(dir, 'back\\slash "quoted"')];
-  const file = writeArgFile(dir, lens("app"), { id: "//app" }, classpath);
+  const file = writeArgFile(dir, "file:///Main.scala", { id: "//app" }, "a.Main", classpath);
   const main = path.join(dir, "Main.java");
   fs.writeFileSync(
     main,
@@ -76,6 +76,22 @@ test("a single target runs without asking", async () => {
   assert.deepStrictEqual([args[0], args[2]], ["-Xmx1g", "a.Main"]);
   assert.ok(fs.existsSync(args[1].slice(1)));
   assert.deepStrictEqual(options, { cwd: "/work", env: { K: "V" } });
+});
+
+test("a test suite is resolved by name and gets the runner's arguments", async () => {
+  const vscode = fakeVscode();
+  const requests = [];
+  const client = {
+    sendRequest: async (_, p) => (requests.push(p), { ...resolved, mainClass: "runner.Main", arguments: ["-s", "a.Suite"] }),
+  };
+  await runTest(vscode, client, dir, { uri: "file:///Suite.scala", suite: "a.Suite", targets: [{ id: "//app-test", name: "app-test" }] });
+  assert.deepStrictEqual(requests, [
+    { command: "basamake.resolveTest", arguments: [{ uri: "file:///Suite.scala", suite: "a.Suite", target: "//app-test" }] },
+  ]);
+  const [task] = vscode.calls.tasks;
+  assert.deepStrictEqual(task.definition, { type: "basamake-test", suite: "a.Suite", target: "//app-test" });
+  assert.strictEqual(task.name, "a.Suite");
+  assert.deepStrictEqual(task.execution.args.slice(2), ["runner.Main", "-s", "a.Suite"]);
 });
 
 test("several targets: the picked one is resolved, dismissing runs nothing", async () => {
