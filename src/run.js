@@ -22,13 +22,15 @@ function writeArgFile(dir, uri, target, className, classpath) {
 /**
  * Handles a click on a "▶ Run" code lens.
  * `lens` is `{uri, mainClass, targets: [{id, name}]}`, `argFilesDir` is ours to write to.
+ * `programArguments` are passed to the main class.
  */
-function runMain(vscode, client, argFilesDir, lens) {
+function runMain(vscode, client, argFilesDir, lens, programArguments = []) {
   return launch(vscode, client, argFilesDir, lens, {
     className: lens.mainClass,
     classField: "mainClass",
     command: "basamake.resolveRun",
     taskType: "basamake-run",
+    programArguments,
   });
 }
 
@@ -48,7 +50,7 @@ function runTest(vscode, client, argFilesDir, lens) {
 }
 
 /** Compiles `className`, then starts it in a terminal. `classField` is its name in the server's protocol. */
-async function launch(vscode, client, argFilesDir, lens, { className, classField, command, taskType, test }) {
+async function launch(vscode, client, argFilesDir, lens, { className, classField, command, taskType, test, programArguments = [] }) {
   const label = test ?? className;
   // absent rather than undefined, which would become null in JSON
   const names = { [classField]: className, ...(test === undefined ? {} : { test }) };
@@ -82,7 +84,7 @@ async function launch(vscode, client, argFilesDir, lens, { className, classField
     return;
   }
 
-  const args = [...resolved.jvmOptions, `@${argFile}`, resolved.mainClass, ...(resolved.arguments ?? [])];
+  const args = [...resolved.jvmOptions, `@${argFile}`, resolved.mainClass, ...(resolved.arguments ?? []), ...programArguments];
   const task = new vscode.Task(
     { type: taskType, ...names, target: target.id },
     vscode.TaskScope.Workspace,

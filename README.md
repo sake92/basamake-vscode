@@ -23,6 +23,15 @@ which one to use for Scala files.
 If you feel brave, use the [nightly release](https://github.com/sake92/basamake-vscode/releases/tag/nightly)
 together with `"basamake.serverVersion": "latest-snapshot"`.
 
+## Commands
+
+In the Command Palette:
+
+- **Basamake: Run with Arguments...** runs a main class of the current file with program arguments.
+  The last ones are remembered per main class.
+- **Basamake: Restart Server** also applies changed `basamake.*` settings.
+- **Basamake: Show Log** opens the server's log.
+
 ## Server version
 
 `basamake.serverVersion` controls which server JAR the extension runs:

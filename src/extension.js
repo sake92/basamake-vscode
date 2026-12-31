@@ -9,6 +9,9 @@ const { resolveJava } = require("./java");
 const { runMain, runTest } = require("./run");
 const { showImplementations } = require("./implementations");
 const { showParent } = require("./parent");
+const { runWithArguments } = require("./arguments");
+const { terminate } = require("./process");
+const { findLogFile } = require("./log");
 
 /** @type {lc.LanguageClient | undefined} */
 let client;
@@ -66,10 +69,53 @@ function getWorkspacePath() {
   return undefined;
 }
 
+/** Starts and restarts run one after the other. */
+let lastStart = Promise.resolve();
+
 /** Called when extension activates. */
 async function activate(context) {
   const outputChannel = vscode.window.createOutputChannel("Basamake");
-  context.subscriptions.push(outputChannel);
+  const fileEvents = vscode.workspace.createFileSystemWatcher("**/*.{scala,java}");
+  const start = () => startServer(context, outputChannel, fileEvents);
+  context.subscriptions.push(outputChannel, fileEvents);
+
+  // registered before the server starts, so that a failed start can be looked into and retried
+  registerCommands(context, outputChannel, () => {
+    lastStart = lastStart.then(stopServer).then(start);
+    return lastStart;
+  });
+
+  lastStart = start();
+  await lastStart;
+}
+
+function registerCommands(context, outputChannel, restart) {
+  const argFilesDir = context.globalStorageUri.fsPath;
+  const register = (id, handler) =>
+    context.subscriptions.push(vscode.commands.registerCommand(id, handler));
+
+  register("basamake.run", (lens) => runMain(vscode, client, argFilesDir, lens));
+  register("basamake.test", (lens) => runTest(vscode, client, argFilesDir, lens));
+  register("basamake.runWithArguments", () =>
+    runWithArguments(vscode, client, argFilesDir, context.workspaceState)
+  );
+  register("basamake.showImplementations", (lens) => showImplementations(vscode, lens));
+  register("basamake.showParent", (lens) => showParent(vscode, client, lens));
+  register("basamake.restartServer", () =>
+    vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Window, title: "Restarting Basamake" },
+      restart
+    )
+  );
+  register("basamake.showLog", async () => {
+    const logFile = findLogFile(getWorkspacePath());
+    if (logFile) await vscode.window.showTextDocument(vscode.Uri.file(logFile));
+    else outputChannel.show();
+  });
+}
+
+/** Starts the server with the current settings. Problems are shown to the user, not thrown. */
+async function startServer(context, outputChannel, fileEvents) {
 
   // Java first: no point downloading a 60MB jar without a JVM to run it.
   const config = vscode.workspace.getConfiguration("basamake");
@@ -78,10 +124,12 @@ async function activate(context) {
   try {
     java = await resolveJava({ javaHome });
   } catch (err) {
-    const pick = await vscode.window.showErrorMessage(err.message, "Open Settings");
-    if (pick === "Open Settings") {
-      await vscode.commands.executeCommand("workbench.action.openSettings", "basamake.javaHome");
-    }
+    // not awaited: a restart has to work while the message is still open
+    vscode.window.showErrorMessage(err.message, "Open Settings").then((pick) => {
+      if (pick === "Open Settings") {
+        vscode.commands.executeCommand("workbench.action.openSettings", "basamake.javaHome");
+      }
+    });
     return; // do not start server
   }
   outputChannel.appendLine(`Using Java: ${java.command} (${java.version}, via ${java.source})`);
@@ -149,9 +197,9 @@ async function activate(context) {
       { scheme: "file", language: "scala" },
       { scheme: "file", language: "java" },
     ],
-    synchronize: {
-      fileEvents: vscode.workspace.createFileSystemWatcher("**/*.{scala,java}"),
-    },
+    synchronize: { fileEvents },
+    // else each start would add another "Basamake" output channel
+    outputChannel,
   };
 
   client = new lc.LanguageClient(
@@ -161,24 +209,10 @@ async function activate(context) {
     clientOptions
   );
 
-  context.subscriptions.push(
-    vscode.commands.registerCommand("basamake.run", (lens) =>
-      runMain(vscode, client, context.globalStorageUri.fsPath, lens)
-    ),
-    vscode.commands.registerCommand("basamake.test", (lens) =>
-      runTest(vscode, client, context.globalStorageUri.fsPath, lens)
-    ),
-    vscode.commands.registerCommand("basamake.showImplementations", (lens) =>
-      showImplementations(vscode, lens)
-    ),
-    vscode.commands.registerCommand("basamake.showParent", (lens) =>
-      showParent(vscode, client, lens)
-    )
-  );
-
   try {
     await client.start();
   } catch (err) {
+    serverProcess = client._serverProcess;
     outputChannel.appendLine(`Server start failed: ${err.message}`);
     vscode.window.showErrorMessage(`Basamake: failed to start the language server — ${err.message}`);
     return;
@@ -203,8 +237,6 @@ async function activate(context) {
     }
   }
 
-  context.subscriptions.push(client);
-
   // AI added, no idea if needed
   // Defense-in-depth: kill the server process if this extension is disposed.
   /*context.subscriptions.push({
@@ -222,14 +254,19 @@ async function activate(context) {
   vscode.window.showInformationMessage("Basamake started");
 }
 
-/** Called when extension deactivates. */
-async function deactivate() {
+/** Stops the server, if there is one, and waits until its process is gone. */
+async function stopServer() {
+  const stopping = client;
+  // the client starts a new process by itself when the server crashes, so ask it first
+  const child = stopping?._serverProcess ?? serverProcess;
+  client = undefined;
+  serverProcess = undefined;
 
   // Attempt graceful LSP shutdown
-  if (client) {
+  if (stopping) {
     try {
       await Promise.race([
-        client.stop(),
+        stopping.stop(),
         new Promise((_, reject) =>
           setTimeout(() => reject(new Error("client stop timed out")), 1000),
         ),
@@ -240,25 +277,12 @@ async function deactivate() {
   }
 
   // Guarantee: kill the JVM process NOW, not seconds from now.
-  if (serverProcess && serverProcess.pid) {
-    try {
-      await Promise.race([
-        serverProcess.kill(), // SIGTERM
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("server process sigterm kill timed out")), 1000),
-        ),
-      ]);
-    } catch (_) {
-      // kill() timed out or failed
-      // kill forcefully just in case ..
-      try {
-        serverProcess.kill("SIGKILL");
-      } catch (_) {
-        // Already dead.
-      }
-    }
+  if (child?.pid) await terminate(child);
+}
 
-  }
+/** Called when extension deactivates. */
+function deactivate() {
+  return stopServer();
 }
 
 module.exports = { activate, deactivate };
