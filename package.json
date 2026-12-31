@@ -5,6 +5,7 @@
   "repository": "https://github.com/sake92/basamake-vscode",
   "version": "0.1.0",
   "publisher": "sake92",
+  "icon": "images/logo.png",
   "engines": { "vscode": "^1.85.0" },
   "scripts": {
     "package": "vsce package",
