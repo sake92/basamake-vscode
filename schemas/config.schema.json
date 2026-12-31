@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Basamake configuration",
+  "description": "Settings of one workspace, in .basamake/config.json. See https://sake92.github.io/basamake/reference/configuration.html",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "bspOverrides": {
+      "description": "Settings of each build server. Basamake adds an entry for every BSP configuration it finds.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bspFile", "enabled"],
+        "defaultSnippets": [
+          {
+            "label": "build server",
+            "body": { "bspFile": "${1:.bsp/sbt.json}", "enabled": true, "autoCompile": "^${2:true}" }
+          }
+        ],
+        "properties": {
+          "bspFile": {
+            "description": "Path to the BSP configuration, relative to the workspace root.",
+            "type": "string",
+            "examples": [".bsp/sbt.json", ".bsp/mill-bsp.json", ".bsp/scala-cli.json", ".bsp/deder-bsp.json"]
+          },
+          "enabled": {
+            "description": "Connect to this build server. When false, its process is stopped and its diagnostics are cleared.",
+            "type": "boolean",
+            "default": true
+          },
+          "autoCompile": {
+            "description": "Compile when files are opened, saved, renamed or changed on disk. When it is not set, Basamake asks when you first open a file of this build.",
+            "type": "boolean",
+            "default": false
+          },
+          "compileTimeoutSec": {
+            "description": "Compile timeout in seconds.",
+            "type": "integer",
+            "minimum": 1,
+            "default": 600
+          },
+          "handshakeTimeoutSec": {
+            "description": "How long the build server may take to start, in seconds.",
+            "type": "integer",
+            "minimum": 1,
+            "default": 300
+          }
+        }
+      }
+    },
+    "ignorePatterns": {
+      "description": "Files to leave out of the index, in .gitignore syntax and relative to the workspace root. Applied after .gitignore, so \"!generated/\" brings an ignored folder back.",
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "offerInstallBlacklist": {
+      "description": "Build files for which you chose not to be offered BSP installation again. Remove one to be asked again.",
+      "type": "array",
+      "items": { "type": "string", "examples": ["build.sbt", "deder.pkl"] },
+      "default": []
+    },
+    "enableJdkIndexing": {
+      "description": "Index the JDK sources in the background at startup, for navigation into them. Turn it off to save memory.",
+      "type": "boolean",
+      "default": true
+    },
+    "depsCacheRoot": {
+      "description": "Folder for the index of dependencies and the JDK. Relative paths start at the workspace root. By default ~/.cache/basamake/deps.",
+      "type": "string"
+    },
+    "debugSymbolTableDump": {
+      "description": "For debugging Basamake: write all known symbols to .basamake/symbol_table.txt. Slow in big projects.",
+      "type": "boolean",
+      "default": false
+    },
+    "debugSlowFallbackMs": {
+      "description": "For debugging Basamake: log files whose parsing takes longer than this many milliseconds. Off by default.",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

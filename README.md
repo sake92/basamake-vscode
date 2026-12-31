@@ -61,6 +61,12 @@ On macOS, launching VS Code from the Dock/Finder does not load `~/.zshrc`, so
 sdkman's `java` is not on `PATH` — either launch from a terminal (`code .`) or
 set `basamake.javaHome`.
 
+## Workspace configuration
+
+`.basamake/config.json` has the settings of one workspace, such as which build servers to use.
+VS Code suggests its fields and marks mistakes. See the
+[configuration reference](https://sake92.github.io/basamake/reference/configuration.html).
+
 ## Memory
 
 The server uses at most 2 GB of heap and gives unused memory back when idle. If a huge project

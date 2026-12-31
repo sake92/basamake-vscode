@@ -47,6 +47,9 @@
       { "command": "basamake.restartServer", "title": "Restart Server", "category": "Basamake" },
       { "command": "basamake.showLog", "title": "Show Log", "category": "Basamake" }
     ],
+    "jsonValidation": [
+      { "fileMatch": "/.basamake/config.json", "url": "./schemas/config.schema.json" }
+    ],
     "keybindings": [
       { "command": "basamake.rerunLast", "key": "ctrl+alt+r" },
       {
