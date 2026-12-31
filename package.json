@@ -44,6 +44,7 @@
       { "command": "basamake.rerunLast", "title": "Rerun Last App or Test", "category": "Basamake" },
       { "command": "basamake.runAtCursor", "title": "Run App or Test at Cursor", "category": "Basamake" },
       { "command": "basamake.runWithArguments", "title": "Run with Arguments...", "category": "Basamake" },
+      { "command": "basamake.showDoctor", "title": "Doctor", "category": "Basamake" },
       { "command": "basamake.restartServer", "title": "Restart Server", "category": "Basamake" },
       { "command": "basamake.showLog", "title": "Show Log", "category": "Basamake" }
     ],

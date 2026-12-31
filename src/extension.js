@@ -12,6 +12,7 @@ const { showParent } = require("./parent");
 const { runWithArguments } = require("./arguments");
 const { terminate } = require("./process");
 const { findLogFile } = require("./log");
+const { Doctor } = require("./doctor");
 
 /** @type {lc.LanguageClient | undefined} */
 let client;
@@ -69,6 +70,9 @@ function getWorkspacePath() {
   return undefined;
 }
 
+/** For the doctor: `{java?, jarPath?, problem?}` of the last start. */
+let lastStartInfo = {};
+
 /** Starts and restarts run one after the other. */
 let lastStart = Promise.resolve();
 
@@ -102,12 +106,22 @@ function registerCommands(context, outputChannel, restart) {
   register("basamake.runWithArguments", () => runWithArguments(vscode, client, argFilesDir, memory));
   register("basamake.showImplementations", (lens) => showImplementations(vscode, lens));
   register("basamake.showParent", (lens) => showParent(vscode, client, lens));
-  register("basamake.restartServer", () =>
-    vscode.window.withProgress(
+  const doctor = new Doctor(vscode, () => client, () => ({ ...lastStartInfo, running: client?.isRunning() ?? false }));
+  context.subscriptions.push(doctor);
+  // the server's own commands, such as basamake.doctor, are registered by the language client
+  register("basamake.showDoctor", () => doctor.show());
+  register("basamake.doctorRestartBuildServer", (bspFile) => doctor.restartBuildServer(bspFile));
+  register("basamake.openConfig", () => doctor.openConfig());
+  register("basamake.openSettings", () =>
+    vscode.commands.executeCommand("workbench.action.openSettings", "@ext:sake92.basamake-vscode")
+  );
+  register("basamake.restartServer", async () => {
+    await vscode.window.withProgress(
       { location: vscode.ProgressLocation.Window, title: "Restarting Basamake" },
       restart
-    )
-  );
+    );
+    await doctor.refresh();
+  });
   register("basamake.showLog", async () => {
     const logFile = findLogFile(getWorkspacePath());
     if (logFile) await vscode.window.showTextDocument(vscode.Uri.file(logFile));
@@ -117,6 +131,7 @@ function registerCommands(context, outputChannel, restart) {
 
 /** Starts the server with the current settings. Problems are shown to the user, not thrown. */
 async function startServer(context, outputChannel, fileEvents) {
+  lastStartInfo = { problem: "starting" };
 
   // Java first: no point downloading a 60MB jar without a JVM to run it.
   const config = vscode.workspace.getConfiguration("basamake");
@@ -125,6 +140,7 @@ async function startServer(context, outputChannel, fileEvents) {
   try {
     java = await resolveJava({ javaHome });
   } catch (err) {
+    lastStartInfo = { problem: err.message };
     // not awaited: a restart has to work while the message is still open
     vscode.window.showErrorMessage(err.message, "Open Settings").then((pick) => {
       if (pick === "Open Settings") {
@@ -133,12 +149,15 @@ async function startServer(context, outputChannel, fileEvents) {
     });
     return; // do not start server
   }
+  lastStartInfo.java = java;
   outputChannel.appendLine(`Using Java: ${java.command} (${java.version}, via ${java.source})`);
 
   let jarPath;
   try {
     jarPath = await resolveJarPath(context);
+    lastStartInfo.jarPath = jarPath;
   } catch (err) {
+    lastStartInfo.problem = err.message;
     vscode.window.showErrorMessage(err.message);
     return; // do not start server
   }
@@ -210,11 +229,13 @@ async function startServer(context, outputChannel, fileEvents) {
     await client.start();
   } catch (err) {
     serverProcess = client._serverProcess;
+    lastStartInfo.problem = `failed to start: ${err.message}`;
     outputChannel.appendLine(`Server start failed: ${err.message}`);
     vscode.window.showErrorMessage(`Basamake: failed to start the language server — ${err.message}`);
     return;
   }
   serverProcess = client._serverProcess;
+  delete lastStartInfo.problem;
 
   // Fill in the PID of the just-started server (java reads the file
   // only at launch, so this is safe). Skip silently if the file was

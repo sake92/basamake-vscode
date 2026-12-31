@@ -32,6 +32,8 @@ In the Command Palette:
 - **Basamake: Run App or Test at Cursor** (`Ctrl+Alt+Shift+R`) runs the closest one at or above the cursor.
 - **Basamake: Run with Arguments...** runs a main class of the current file with program arguments.
   The last ones are remembered per main class.
+- **Basamake: Doctor** shows what works in your project and why something does not: Java, the server,
+  build servers and each module. It has buttons to restart them.
 - **Basamake: Restart Server** also applies changed `basamake.*` settings.
 - **Basamake: Show Log** opens the server's log.
 
