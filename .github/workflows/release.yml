@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Lets vsce publish to the Marketplace without a stored token (Trusted Publishing).
+      id-token: write
 
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +42,10 @@ jobs:
         with:
           files: '*.vsix'
           generate_release_notes: true
+
+      - name: Publish to the VS Code Marketplace
+        if: startsWith(github.ref, 'refs/tags/')
+        run: npx vsce publish --oidc --packagePath *.vsix
 
       # GitHub dates a release by its tag's commit, so a stale tag sinks it down the list.
       - name: Move nightly tag to this commit

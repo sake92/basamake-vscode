@@ -5,7 +5,10 @@
   "repository": "https://github.com/sake92/basamake-vscode",
   "version": "0.1.0",
   "publisher": "sake92",
+  "license": "Apache-2.0",
   "icon": "images/logo.png",
+  "categories": ["Programming Languages"],
+  "keywords": ["scala", "java", "language server", "lsp", "bsp"],
   "engines": { "vscode": "^1.85.0" },
   "scripts": {
     "package": "vsce package",
@@ -19,7 +22,7 @@
   },
   "devDependencies": {
     "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^3.6.2"
+    "@vscode/vsce": "^4.1.1"
   },
   "contributes": {
     "taskDefinitions": [

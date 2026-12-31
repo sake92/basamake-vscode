@@ -14,8 +14,11 @@ See the [documentation](https://sake92.github.io/basamake) for
 ## Install
 
 1. Install **Java 21 or newer**.
-2. Download the VSIX from the [latest release](https://github.com/sake92/basamake-vscode/releases/latest).
-3. In VS Code, choose **Extensions → ... → Install from VSIX**.
+2. Install [Basamake](https://marketplace.visualstudio.com/items?itemName=sake92.basamake-vscode)
+   from the VS Code Marketplace, or run `code --install-extension sake92.basamake-vscode`.
+
+You can also download the VSIX from the [latest release](https://github.com/sake92/basamake-vscode/releases/latest)
+and choose **Extensions → ... → Install from VSIX**.
 
 The extension downloads the Basamake server itself. If Metals is installed too, VS Code may ask
 which one to use for Scala files.
