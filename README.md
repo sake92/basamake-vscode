@@ -1,7 +1,7 @@
 # Basamake for VS Code
 
-VS Code extension for [Basamake](https://github.com/sake92/basamake), a minimalistic Scala
-language server.
+VS Code extension for [Basamake](https://github.com/sake92/basamake), a fast,
+lightweight Scala language server for everyday work.
 
 - **Navigate** Scala and Java: definitions, references, implementations, overridden members, outline, symbol search
 - **Write** Scala: hover, completion, formatting with scalafmt
