@@ -103,13 +103,13 @@ function makeFakeJava(dir, version) {
   return javaBin;
 }
 
-test("uses basamake.javaHome when it provides Java 17+", async () => {
+test("uses basamake.javaHome when it provides Java 21+", async () => {
   const fake = fs.mkdtempSync(path.join(os.tmpdir(), "bm-java-"));
-  makeFakeJava(fake, "17.0.12");
+  makeFakeJava(fake, "21.0.5");
   try {
     const r = await resolveJava({ javaHome: fake, env: {}, homeDir: "/home/u", platform: "linux", probePath: false });
     assert.equal(r.command, path.join(fake, "bin", "java"));
-    assert.equal(r.version, "17.0.12");
+    assert.equal(r.version, "21.0.5");
     assert.equal(r.source, "basamake.javaHome");
   } finally {
     fs.rmSync(fake, { recursive: true, force: true });
@@ -120,9 +120,9 @@ test("skips too-old javaHome and falls through to sdkman", async () => {
   const old = fs.mkdtempSync(path.join(os.tmpdir(), "bm-old-"));
   const sdk = fs.mkdtempSync(path.join(os.tmpdir(), "bm-sdk-"));
   try {
-    makeFakeJava(old, "1.8.0_292");
+    makeFakeJava(old, "17.0.12");
     fs.mkdirSync(path.join(sdk, ".sdkman", "candidates", "java", "current"), { recursive: true });
-    makeFakeJava(path.join(sdk, ".sdkman", "candidates", "java", "current"), "17.0.12");
+    makeFakeJava(path.join(sdk, ".sdkman", "candidates", "java", "current"), "21.0.5");
     const r = await resolveJava({ javaHome: old, env: {}, homeDir: sdk, platform: "linux", probePath: false });
     assert.equal(r.command, path.join(sdk, ".sdkman", "candidates", "java", "current", "bin", "java"));
     assert.ok(r.source.includes("sdkman"));
@@ -140,6 +140,6 @@ test("probes bare `java` on PATH when configured javaHome is missing", async () 
 test("throws a helpful error when nothing is found", async () => {
   await assert.rejects(
     resolveJava({ javaHome: "", env: {}, homeDir: "/home/u", platform: "linux", probePath: false }),
-    /Java 17\+ not found/
+    /Java 21\+ not found/
   );
 });

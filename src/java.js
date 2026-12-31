@@ -2,7 +2,7 @@
 
 // Java discovery helper for basamake-vscode.
 //
-// The extension needs a Java 17+ runtime to launch the basamake server.
+// The extension needs a Java 21+ runtime to launch the basamake server.
 // `java` is NOT always on PATH: when VS Code is started from the Dock/Finder
 // on macOS (or any GUI launcher), the process gets a minimal environment and
 // shell rc files like ~/.zshrc (sdkman, etc.) are never sourced. This module
@@ -15,7 +15,7 @@
 //      system JDKs, Linux /usr/lib/jvm, Windows Program Files
 //
 // Every candidate is verified by running `java -version` and gating on the
-// major version (>= 17). The module is pure Node — no `vscode` import — so
+// major version (>= 21). The module is pure Node — no `vscode` import — so
 // all inputs are injected and it is unit-testable in isolation.
 
 const fs = require("node:fs");
@@ -23,7 +23,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 
-const MIN_JAVA_MAJOR = 17;
+const MIN_JAVA_MAJOR = 21;
 const PROBE_TIMEOUT_MS = 5000;
 
 /** Binary name of `java` for the given platform. */
@@ -193,7 +193,7 @@ function runJavaHomeCommand(command) {
 // ---------------------------------------------------------------------------
 
 /**
- * Finds a Java 17+ binary.
+ * Finds a Java 21+ binary.
  *
  * Resolution order: 1. basamake.javaHome, 2. `java` on PATH, 3. JAVA_HOME,
  * 4. platform locations. Each candidate is probed with `java -version`;
@@ -236,7 +236,7 @@ async function resolveJava(opts) {
   }
 
   throw new Error(
-    "Basamake: Java 17+ not found. Install a JDK (e.g. `brew install openjdk@17` or sdkman), " +
+    "Basamake: Java 21+ not found. Install a JDK (e.g. `brew install openjdk@21` or sdkman), " +
       "or set the 'basamake.javaHome' setting to your JDK home (e.g. ~/.sdkman/candidates/java/current). " +
       "Tip: extensions only see the environment of the process that started VS Code — when launched " +
       "from the Dock/Finder on macOS, your shell's PATH (and sdkman) is not loaded."
