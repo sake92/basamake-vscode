@@ -9,7 +9,7 @@ const { resolveJava } = require("./java");
 const { launch, rerunLast, runAtCursor } = require("./launches");
 const { showImplementations } = require("./implementations");
 const { showParent } = require("./parent");
-const { runWithArguments } = require("./arguments");
+const { addArgumentLenses, runWithArguments } = require("./arguments");
 const { terminate } = require("./process");
 const { findLogFile } = require("./log");
 const { Doctor } = require("./doctor");
@@ -79,7 +79,7 @@ let lastStart = Promise.resolve();
 /** Called when extension activates. */
 async function activate(context) {
   const outputChannel = vscode.window.createOutputChannel("Basamake");
-  const fileEvents = vscode.workspace.createFileSystemWatcher("**/*.{scala,java}");
+  const fileEvents = vscode.workspace.createFileSystemWatcher("**/*.{scala,sc,java}");
   const start = () => startServer(context, outputChannel, fileEvents);
   context.subscriptions.push(outputChannel, fileEvents);
 
@@ -103,7 +103,7 @@ function registerCommands(context, outputChannel, restart) {
   register("basamake.test", (lens) => launch(vscode, client, argFilesDir, memory, "test", lens));
   register("basamake.rerunLast", () => rerunLast(vscode, client, argFilesDir, memory));
   register("basamake.runAtCursor", () => runAtCursor(vscode, client, argFilesDir, memory));
-  register("basamake.runWithArguments", () => runWithArguments(vscode, client, argFilesDir, memory));
+  register("basamake.runWithArguments", (lens) => runWithArguments(vscode, client, argFilesDir, memory, lens));
   register("basamake.showImplementations", (lens) => showImplementations(vscode, lens));
   register("basamake.showParent", (lens) => showParent(vscode, client, lens));
   const doctor = new Doctor(vscode, () => client, () => ({ ...lastStartInfo, running: client?.isRunning() ?? false }));
@@ -215,6 +215,9 @@ async function startServer(context, outputChannel, fileEvents) {
       { scheme: "file", language: "java" },
     ],
     synchronize: { fileEvents },
+    middleware: {
+      provideCodeLenses: async (document, token, next) => addArgumentLenses(await next(document, token)),
+    },
     // else each start would add another "Basamake" output channel
     outputChannel,
   };

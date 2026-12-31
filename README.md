@@ -30,7 +30,8 @@ In the Command Palette:
 - **Basamake: Rerun Last App or Test** (`Ctrl+Alt+R`) works from any file, also after reopening the
   project: fix the code, press the key, and the same test runs again.
 - **Basamake: Run App or Test at Cursor** (`Ctrl+Alt+Shift+R`) runs the closest one at or above the cursor.
-- **Basamake: Run with Arguments...** runs a main class of the current file with program arguments.
+- **Basamake: Run with Arguments...** runs a main class of the current file with program arguments,
+  like the **Run with args...** link next to **▶ Run**.
   The last ones are remembered per main class.
 - **Basamake: Doctor** shows what works in your project and why something does not: Java, the server,
   build servers and each module. It has buttons to restart them.

@@ -33,31 +33,23 @@ function parseArguments(text) {
   return args;
 }
 
+/** Adds "Run with args..." after each "▶ Run" code lens. */
+function addArgumentLenses(lenses) {
+  return lenses?.flatMap((l) =>
+    l.command?.command === "basamake.run"
+      ? [l, { ...l, command: { ...l.command, title: "Run with args...", command: "basamake.runWithArguments" } }]
+      : [l]
+  );
+}
+
 /**
- * Asks for a main class of the current file and its arguments, then runs it.
+ * Asks for the arguments of a main class, then runs it. The class is the one of the clicked
+ * code lens, or else is picked from the current file.
  * `memory` (a vscode.Memento) keeps the last arguments of each main class.
  */
-async function runWithArguments(vscode, client, argFilesDir, memory) {
-  const uri = vscode.window.activeTextEditor?.document.uri;
-  const lenses = uri ? await vscode.commands.executeCommand("vscode.executeCodeLensProvider", uri) : [];
-  const mains = (lenses ?? [])
-    .filter((l) => l.command?.command === "basamake.run")
-    .map((l) => l.command.arguments[0]);
-  if (mains.length === 0) {
-    vscode.window.showInformationMessage(
-      "Basamake: no main class found in the current file. It is found after its module compiles."
-    );
-    return;
-  }
-  let lens = mains[0];
-  if (mains.length > 1) {
-    const pick = await vscode.window.showQuickPick(
-      mains.map((m) => ({ label: m.mainClass, lens: m })),
-      { placeHolder: "Run which main class?" }
-    );
-    if (!pick) return;
-    lens = pick.lens;
-  }
+async function runWithArguments(vscode, client, argFilesDir, memory, clicked) {
+  const lens = clicked ?? (await pickMain(vscode));
+  if (!lens) return;
 
   const key = `arguments:${lens.uri}#${lens.mainClass}`;
   const text = await vscode.window.showInputBox({
@@ -77,4 +69,25 @@ async function runWithArguments(vscode, client, argFilesDir, memory) {
   await launch(vscode, client, argFilesDir, memory, "run", lens, parseArguments(text));
 }
 
-module.exports = { parseArguments, runWithArguments };
+/** A main class of the current file, or undefined. */
+async function pickMain(vscode) {
+  const uri = vscode.window.activeTextEditor?.document.uri;
+  const lenses = uri ? await vscode.commands.executeCommand("vscode.executeCodeLensProvider", uri) : [];
+  const mains = (lenses ?? [])
+    .filter((l) => l.command?.command === "basamake.run")
+    .map((l) => l.command.arguments[0]);
+  if (mains.length === 0) {
+    vscode.window.showInformationMessage(
+      "Basamake: no main class found in the current file. It is found after its module compiles."
+    );
+    return;
+  }
+  if (mains.length === 1) return mains[0];
+  const pick = await vscode.window.showQuickPick(
+    mains.map((m) => ({ label: m.mainClass, lens: m })),
+    { placeHolder: "Run which main class?" }
+  );
+  return pick?.lens;
+}
+
+module.exports = { addArgumentLenses, parseArguments, runWithArguments };

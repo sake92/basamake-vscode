@@ -66,7 +66,7 @@
       {
         "id": "scala",
         "aliases": ["Scala", "scala"],
-        "extensions": [".scala", ".sbt"],
+        "extensions": [".scala", ".sbt", ".sc"],
         "configuration": "./scala-language-configuration.json"
       }
     ],

@@ -5,7 +5,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { parseArguments, runWithArguments } = require("../src/arguments");
+const { addArgumentLenses, parseArguments, runWithArguments } = require("../src/arguments");
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "basamake-arguments-"));
 test.after(() => fs.rmSync(dir, { recursive: true }));
@@ -70,6 +70,22 @@ test("arguments reach the app and are suggested again, per main class", async ()
   const other = fake({ lenses, pick: "a.One" });
   await runWithArguments(other.vscode, client, dir, memory);
   assert.deepStrictEqual(other.calls.inputs, [""]);
+});
+
+test("each Run lens is followed by one that asks for the arguments of that main class", async () => {
+  const testLens = { command: { command: "basamake.test", arguments: [{}] } };
+  const range = { start: { line: 3 } };
+  const lenses = addArgumentLenses([testLens, { range, ...main("a.One") }, main("a.Two")]);
+  const commands = lenses.map((l) => l.command.command);
+  assert.deepStrictEqual(commands, [
+    "basamake.test", "basamake.run", "basamake.runWithArguments", "basamake.run", "basamake.runWithArguments",
+  ]);
+  assert.strictEqual(lenses[2].range, range);
+  assert.strictEqual(addArgumentLenses(undefined), undefined);
+
+  const { vscode, calls } = fake({ lenses: [], input: "x" });
+  await runWithArguments(vscode, client, dir, memento(), ...lenses[4].command.arguments);
+  assert.deepStrictEqual(calls.tasks[0].slice(1), ["a.Two", "x"]);
 });
 
 test("a file without main classes gets an explanation", async () => {
