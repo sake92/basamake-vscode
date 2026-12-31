@@ -34,7 +34,8 @@ function runMain(vscode, client, argFilesDir, lens) {
 
 /**
  * Handles a click on a "▶ Test" code lens.
- * `lens` is `{uri, suite, targets: [{id, name}]}`, `argFilesDir` is ours to write to.
+ * `lens` is `{uri, suite, test?, targets: [{id, name}]}`, where `test` is a single test of the
+ * suite. `argFilesDir` is ours to write to.
  */
 function runTest(vscode, client, argFilesDir, lens) {
   return launch(vscode, client, argFilesDir, lens, {
@@ -42,16 +43,20 @@ function runTest(vscode, client, argFilesDir, lens) {
     classField: "suite",
     command: "basamake.resolveTest",
     taskType: "basamake-test",
+    test: lens.test,
   });
 }
 
 /** Compiles `className`, then starts it in a terminal. `classField` is its name in the server's protocol. */
-async function launch(vscode, client, argFilesDir, lens, { className, classField, command, taskType }) {
+async function launch(vscode, client, argFilesDir, lens, { className, classField, command, taskType, test }) {
+  const label = test ?? className;
+  // absent rather than undefined, which would become null in JSON
+  const names = { [classField]: className, ...(test === undefined ? {} : { test }) };
   let target = lens.targets[0];
   if (lens.targets.length > 1) {
     const pick = await vscode.window.showQuickPick(
       lens.targets.map((t) => ({ label: t.name, target: t })),
-      { placeHolder: `Run ${className} from which build target?` }
+      { placeHolder: `Run ${label} from which build target?` }
     );
     if (!pick) return;
     target = pick.target;
@@ -68,7 +73,7 @@ async function launch(vscode, client, argFilesDir, lens, { className, classField
       () =>
         client.sendRequest("workspace/executeCommand", {
           command,
-          arguments: [{ uri: lens.uri, [classField]: className, target: target.id }],
+          arguments: [{ uri: lens.uri, ...names, target: target.id }],
         })
     );
     argFile = writeArgFile(argFilesDir, lens.uri, target, className, resolved.classpath);
@@ -79,9 +84,9 @@ async function launch(vscode, client, argFilesDir, lens, { className, classField
 
   const args = [...resolved.jvmOptions, `@${argFile}`, resolved.mainClass, ...(resolved.arguments ?? [])];
   const task = new vscode.Task(
-    { type: taskType, [classField]: className, target: target.id },
+    { type: taskType, ...names, target: target.id },
     vscode.TaskScope.Workspace,
-    className,
+    label,
     "basamake",
     new vscode.ProcessExecution(resolved.java, args, { cwd: resolved.cwd, env: resolved.env })
   );

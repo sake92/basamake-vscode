@@ -35,6 +35,7 @@
         "required": ["suite", "target"],
         "properties": {
           "suite": { "type": "string", "description": "Test suite to run" },
+          "test": { "type": "string", "description": "Only this test of the suite" },
           "target": { "type": "string", "description": "Build target that contains the test suite" }
         }
       }

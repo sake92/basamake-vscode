@@ -144,7 +144,7 @@ async function activate(context) {
   const clientOptions = {
     // makes the server send "▶ Run", "▶ Test", "N implementations" and "↑ parent" code lenses,
     // handled by basamake.run, basamake.test, basamake.showImplementations and basamake.showParent below
-    initializationOptions: { runCommands: true, testCommands: true, implementationLenses: true, parentLenses: true },
+    initializationOptions: { runCommands: true, testCommands: true, singleTests: true, implementationLenses: true, parentLenses: true },
     documentSelector: [
       { scheme: "file", language: "scala" },
       { scheme: "file", language: "java" },

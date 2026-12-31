@@ -94,6 +94,18 @@ test("a test suite is resolved by name and gets the runner's arguments", async (
   assert.deepStrictEqual(task.execution.args.slice(2), ["runner.Main", "-s", "a.Suite"]);
 });
 
+test("a single test is resolved with its suite and named after itself", async () => {
+  const vscode = fakeVscode();
+  const requests = [];
+  const client = { sendRequest: async (_, p) => (requests.push(p.arguments[0]), resolved) };
+  const targets = [{ id: "//app-test", name: "app-test" }];
+  await runTest(vscode, client, dir, { uri: "file:///Suite.scala", suite: "a.Suite", test: "adds (1)", targets });
+  assert.deepStrictEqual(requests, [{ uri: "file:///Suite.scala", suite: "a.Suite", test: "adds (1)", target: "//app-test" }]);
+  const [task] = vscode.calls.tasks;
+  assert.deepStrictEqual(task.definition, { type: "basamake-test", suite: "a.Suite", test: "adds (1)", target: "//app-test" });
+  assert.strictEqual(task.name, "adds (1)");
+});
+
 test("several targets: the picked one is resolved, dismissing runs nothing", async () => {
   const requests = [];
   const client = { sendRequest: async (_, p) => (requests.push(p.arguments[0].target), resolved) };
