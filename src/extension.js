@@ -6,7 +6,7 @@ const vscode = require("vscode");
 const lc = require("vscode-languageclient/node");
 const { resolveJarPath } = require("./download");
 const { resolveJava } = require("./java");
-const { runMain, runTest } = require("./run");
+const { launch, rerunLast, runAtCursor } = require("./launches");
 const { showImplementations } = require("./implementations");
 const { showParent } = require("./parent");
 const { runWithArguments } = require("./arguments");
@@ -94,11 +94,12 @@ function registerCommands(context, outputChannel, restart) {
   const register = (id, handler) =>
     context.subscriptions.push(vscode.commands.registerCommand(id, handler));
 
-  register("basamake.run", (lens) => runMain(vscode, client, argFilesDir, lens));
-  register("basamake.test", (lens) => runTest(vscode, client, argFilesDir, lens));
-  register("basamake.runWithArguments", () =>
-    runWithArguments(vscode, client, argFilesDir, context.workspaceState)
-  );
+  const memory = context.workspaceState;
+  register("basamake.run", (lens) => launch(vscode, client, argFilesDir, memory, "run", lens));
+  register("basamake.test", (lens) => launch(vscode, client, argFilesDir, memory, "test", lens));
+  register("basamake.rerunLast", () => rerunLast(vscode, client, argFilesDir, memory));
+  register("basamake.runAtCursor", () => runAtCursor(vscode, client, argFilesDir, memory));
+  register("basamake.runWithArguments", () => runWithArguments(vscode, client, argFilesDir, memory));
   register("basamake.showImplementations", (lens) => showImplementations(vscode, lens));
   register("basamake.showParent", (lens) => showParent(vscode, client, lens));
   register("basamake.restartServer", () =>

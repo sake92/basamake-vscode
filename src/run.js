@@ -49,20 +49,23 @@ function runTest(vscode, client, argFilesDir, lens) {
   });
 }
 
+/** The build target to run `lens` from; asks when there are several. Undefined when dismissed. */
+async function pickTarget(vscode, lens) {
+  if (lens.targets.length === 1) return lens.targets[0];
+  const pick = await vscode.window.showQuickPick(
+    lens.targets.map((t) => ({ label: t.name, target: t })),
+    { placeHolder: `Run ${lens.test ?? lens.suite ?? lens.mainClass} from which build target?` }
+  );
+  return pick?.target;
+}
+
 /** Compiles `className`, then starts it in a terminal. `classField` is its name in the server's protocol. */
 async function launch(vscode, client, argFilesDir, lens, { className, classField, command, taskType, test, programArguments = [] }) {
   const label = test ?? className;
   // absent rather than undefined, which would become null in JSON
   const names = { [classField]: className, ...(test === undefined ? {} : { test }) };
-  let target = lens.targets[0];
-  if (lens.targets.length > 1) {
-    const pick = await vscode.window.showQuickPick(
-      lens.targets.map((t) => ({ label: t.name, target: t })),
-      { placeHolder: `Run ${label} from which build target?` }
-    );
-    if (!pick) return;
-    target = pick.target;
-  }
+  const target = await pickTarget(vscode, lens);
+  if (!target) return;
 
   // the build compiles files as saved on disk
   if (!(await vscode.workspace.saveAll(false))) return;
@@ -96,4 +99,4 @@ async function launch(vscode, client, argFilesDir, lens, { className, classField
   await vscode.tasks.executeTask(task);
 }
 
-module.exports = { runMain, runTest, writeArgFile };
+module.exports = { pickTarget, runMain, runTest, writeArgFile };

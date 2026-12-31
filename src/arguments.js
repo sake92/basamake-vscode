@@ -1,6 +1,6 @@
 "use strict";
 
-const { runMain } = require("./run");
+const { launch } = require("./launches");
 
 /**
  * Splits a command line into arguments at whitespace. Single or double quotes keep spaces
@@ -74,7 +74,7 @@ async function runWithArguments(vscode, client, argFilesDir, memory) {
   });
   if (text === undefined) return;
   await memory.update(key, text);
-  await runMain(vscode, client, argFilesDir, lens, parseArguments(text));
+  await launch(vscode, client, argFilesDir, memory, "run", lens, parseArguments(text));
 }
 
 module.exports = { parseArguments, runWithArguments };
