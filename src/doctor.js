@@ -21,6 +21,7 @@ const COMMANDS = [
   "basamake.openConfig",
   "basamake.openSettings",
   "basamake.doctorRestartBuildServer",
+  "basamake.doctorStopBuildServer",
 ];
 
 const ok = (text) => `<span class="ok">✓</span> ${escape(text)}`;
@@ -63,9 +64,13 @@ function render({ server, report, reportProblem }) {
   .ok { color: var(--vscode-testing-iconPassed); }
   .bad { color: var(--vscode-testing-iconFailed); }
   .neutral, .hint { color: var(--vscode-descriptionForeground); }
-  .button { display: inline-block; margin: 0 .4rem .4rem 0; padding: .2rem .7rem; border-radius: 2px; text-decoration: none;
+  .button { display: inline-block; margin: 0 .4rem .4rem 0; padding: .25rem .8rem; border-radius: 4px; text-decoration: none;
+    /* Some themes give buttons the color of the page, so the border comes from the text color. */
+    border: 1px solid color-mix(in srgb, var(--vscode-foreground) 40%, transparent);
     color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
-  .button:hover { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryHoverBackground); }
+  .button:hover { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryHoverBackground);
+    border-color: var(--vscode-foreground); }
+  .button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -95,13 +100,16 @@ function buildServer(server) {
     connected: ok("connected"),
     starting: neutral("starting…"),
     notRunning: neutral("not running; it starts when you open one of its source files"),
+    stopped: neutral("stopped; it stays so until you start it"),
     disabled: neutral("disabled in config.json"),
     failed: bad("failed to start"),
   };
+  const start = (title) => button(title, "basamake.doctorRestartBuildServer", server.bspFile);
   const actions = {
-    connected: "Restart",
-    failed: "Restart",
-    notRunning: "Start",
+    connected: `${start("Restart")}\n${button("Stop", "basamake.doctorStopBuildServer", server.bspFile)}`,
+    failed: start("Start"),
+    notRunning: start("Start"),
+    stopped: start("Start"),
   };
   const compiles =
     server.autoCompile === true ? "Basamake compiles on change."
@@ -111,7 +119,7 @@ function buildServer(server) {
   return `<h3>${escape(server.name)} <span class="hint">${escape(server.bspFile)}</span></h3>
 <p>${states[server.state] ?? escape(server.state)}. ${compiles}</p>
 ${server.problem ? `<pre>${escape(server.problem)}</pre>` : ""}
-${action ? `<p>${button(action, "basamake.doctorRestartBuildServer", server.bspFile)}</p>` : ""}
+${action ? `<p>${action}</p>` : ""}
 ${server.modules.length ? modules(server.modules) : ""}`;
 }
 
@@ -208,6 +216,23 @@ class Doctor {
       await restarting;
     } catch (_) {
       // the page shows the reason
+    }
+    await this.refresh();
+  }
+
+  async stopBuildServer(bspFile) {
+    const { window, ProgressLocation } = this.vscode;
+    try {
+      await window.withProgress(
+        { location: ProgressLocation.Window, title: "Stopping the build server" },
+        () => this.getClient().sendRequest("workspace/executeCommand", {
+          command: "basamake.stopBuildServer",
+          arguments: [{ bspFile }],
+        })
+      );
+    } catch (err) {
+      const reason = /unknown command/i.test(err.message) ? "this server version cannot do it; a newer one can" : err.message;
+      window.showErrorMessage(`Basamake: cannot stop the build server: ${reason}`);
     }
     await this.refresh();
   }

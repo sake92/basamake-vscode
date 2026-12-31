@@ -25,10 +25,14 @@ test("text from the build is escaped, also in links", () => {
 
 test("each build server state has its message and action", () => {
   const page = (state, more = {}) => render({ server, report: report([{ name: "sbt", bspFile: ".bsp/sbt.json", state, modules: [], ...more }]) });
-  assert.match(page("notRunning"), />Start</);
+  for (const state of ["notRunning", "stopped", "failed"]) {
+    assert.match(page(state), />Start</);
+    assert.doesNotMatch(page(state), />(Stop|Restart)</);
+  }
+  assert.match(page("connected"), />Restart<[^]*>Stop</);
   assert.match(page("connected", { modules: [module_] }), /3\.7\.4[^]*available[^]*from compiler output/);
-  assert.match(page("failed", { problem: "disk full" }), /disk full[^]*>Restart</);
-  for (const state of ["starting", "disabled"]) assert.doesNotMatch(page(state), /doctorRestartBuildServer/);
+  assert.match(page("failed", { problem: "disk full" }), /disk full[^]*>Start</);
+  for (const state of ["starting", "disabled"]) assert.doesNotMatch(page(state), /doctor(Restart|Stop)BuildServer/);
   assert.match(render({ server, report: report([]) }), /No BSP configuration/);
 });
 

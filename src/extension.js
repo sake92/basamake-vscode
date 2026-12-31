@@ -111,6 +111,7 @@ function registerCommands(context, outputChannel, restart) {
   // the server's own commands, such as basamake.doctor, are registered by the language client
   register("basamake.showDoctor", () => doctor.show());
   register("basamake.doctorRestartBuildServer", (bspFile) => doctor.restartBuildServer(bspFile));
+  register("basamake.doctorStopBuildServer", (bspFile) => doctor.stopBuildServer(bspFile));
   register("basamake.openConfig", () => doctor.openConfig());
   register("basamake.openSettings", () =>
     vscode.commands.executeCommand("workbench.action.openSettings", "@ext:sake92.basamake-vscode")
