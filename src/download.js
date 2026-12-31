@@ -14,22 +14,30 @@ const JAR_FILENAME = "basamake.jar";
  * Resolves the absolute path to basamake.jar.
  *
  * Priority:
- * 1. basamake.jarPath config (user override) – returned as-is
- * 2. Cached jar matching basamake.serverVersion (default "latest-stable")
- * 3. Download from GitHub releases, cache, return path
+ * 1. basamake.jar next to package.json, only in an extension development window
+ *    (put there by scripts/try-local.sh of the basamake repo)
+ * 2. basamake.jarPath config (user override) – returned as-is
+ * 3. Cached jar matching basamake.serverVersion (default "latest-stable")
+ * 4. Download from GitHub releases, cache, return path
  *
  * Throws if download is needed and fails.
  */
 async function resolveJarPath(context) {
   const cfg = vscode.workspace.getConfiguration("basamake");
 
-  // Priority 1: explicit user override
+  // Priority 1: the locally built server
+  const localJar = path.join(context.extensionPath, JAR_FILENAME);
+  if (context.extensionMode === vscode.ExtensionMode.Development && fs.existsSync(localJar)) {
+    return localJar;
+  }
+
+  // Priority 2: explicit user override
   const configuredPath = cfg.get("jarPath", "");
   if (configuredPath) {
     return configuredPath;
   }
 
-  // Priority 2 & 3: versioned download flow
+  // Priority 3 & 4: versioned download flow
   const { tag, refresh } = await resolveVersion(cfg);
   const cachedPath = getCachedJarPath(context, tag);
 
